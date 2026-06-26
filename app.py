@@ -23,6 +23,17 @@ def signup():
         # create a cursor
         cursor = connection.cursor()
 
+         # Check if email already exists
+        check_sql = "SELECT * FROM users WHERE email = %s"
+        cursor.execute(check_sql, (email,))
+        user = cursor.fetchone()
+
+
+        if user:
+            return jsonify({
+                "message": "user already registered"
+            })
+
         # structure the sql query for insert
         # %s it stands for pre-prepared statment. It is a placeholderthat wil replace actual values
         sql = "insert into users(username, password, email, phone) values (%s, %s, %s, %s)"
@@ -38,6 +49,45 @@ def signup():
 
         #give a rensponse to the users
         return jsonify({"message" : "user registed successfully"})
+    
+import pymysql.cursors 
+# below is the sign in api endpiont
+@app.route("/api/signin", methods = ["POST"])
+def signin():
+    if request.method == "POST":
+        # extract data from postman
+        email = request.form["email"]
+        password = request.form["password"]
+
+        # create a connection to the DB
+        connection = pymysql.connect(host="localhost", password="", user="root", database="sokogarden")
+
+        # create a cursor
+        cursor= connection.cursor(pymysql.cursors.DictCursor)
+
+        # structure the sql query to check whether the person trying to lpogin already has an account
+        sql = "select * from users where email = %s and password = %s"
+
+        # create a tupleto hold your detials
+        data = (email, password)
+
+        # by use of the cursor, execute the query
+        cursor.execute(sql, data)
+
+        # check how many rows are retured when the query get executed.
+        count = cursor.rowcount
+
+        if count == 0:
+            return jsonify({"message" : "Login Failed. Please check on the detials entered."})
+        else:
+            # if the user is there take the detials of the user and store them onto a variable and return a message to the user
+            user = cursor.fetchone()
+
+            return jsonify({"message" : "Login success", "user" : user})
+
+
+
+        
 
 
 
