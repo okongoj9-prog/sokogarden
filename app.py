@@ -2,10 +2,15 @@
 from flask import *
 import pymysql
 # pymysql is apython module that enables you create a connection to the mysql database.
+import os
+
+
 
 # create an app
 app = Flask(__name__)
 
+# below we configure where the product image shall be saved
+app.config['UPLOAD_FOLDER'] ='static/images'
 
 # define the signup/register url endpiont
 @app.route("/api/signup", methods=["POST"])
@@ -85,10 +90,70 @@ def signin():
 
             return jsonify({"message" : "Login success", "user" : user})
 
+# create a route below that is able toadd the product
+@app.route("/api/addproduct", methods = ["POST"])
+def products():
+    if request.method == "POST":
+        # Replace the extraction lines inside your route with this:
+        product_name = request.form["product_name"]
+        product_description = request.form["product_description"]
+        product_cost = request.form["product_cost"]
+        product_photo = request.files["product_photo"]
+        product_category = request.form("product_category")
+
+       
 
 
-        
+        # since the product is atype of afile ,we shall extract the nam,e of the product and that name shall be store into the database while the photo of the product shall be store into the static/imagesfolder.
 
+        filename = product_photo.filename
 
+        # specify where the image will be saved
+        photo_path = os.path.jion(app.config["UPLOAD_FOLDER"], filename)
+
+        # save the image
+        product_photo.save(photo_path)
+
+        connection = pymysql.connect(host="localhost", password="", user="root", database="sokogarden")
+
+        cursor = connection.cursor(pymysql.cursors.DictCursor)
+
+        sql = "INSERT INTO products (product_name, product_description, product_cost, product_photo, product_category) VALUES (%s, %s, %s, %s, %s)"
+
+        data = (product_name,product_description,product_cost,filename,product_category)
+
+        cursor.execute(sql, data)
+
+        connection.commit()
+
+        return jsonify({"message": "Product added successfully"})
+    
+
+# below is the get product route
+@app.route("/api/getproducts", methods=["GET"])
+def get_product_detials():
+    if request.method == "GET":
+        # creare a connection to the DB
+        connection = pymysql.connect(host='localhost', user='root', password='', database="sokogarden")
+
+        # below is our cursor
+        cursor = connection.cursor(pymysql.cursors.DictCursor)
+
+        # structure the sql query for fetcxhing all the product
+        sql = "select * from products"
+
+        # by use of the cursor execute the query
+        cursor.execute(sql)
+
+        # create avariable that will hold all those products
+        product = cursor.fetchall()
+
+        # close the connection
+        connection.close()
+
+        # return the products as the responce
+        return jsonify(product)
+
+    
 
 app.run(debug=True)
